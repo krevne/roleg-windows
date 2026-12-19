@@ -1,0 +1,5 @@
+*.log
+*.zip
+*.reg
+*.bak
+.DS_Store
