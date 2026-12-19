@@ -4,15 +4,22 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: windows-latest
+    runs-on: windows-2025
     timeout-minutes: 5
-    strategy:
-      matrix:
-        shell: [powershell, pwsh]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check scripts and registry round trips
-        shell: ${{ matrix.shell }}
-        run: .\tests\Test.ps1
+      - name: Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          .\tests\Test.ps1
+          .\Roleg.ps1 -Scope Windows
+          .\Roleg.ps1 -Scope Edge
+      - name: PowerShell 7
+        if: always()
+        shell: pwsh
+        run: |
+          .\tests\Test.ps1
+          .\Roleg.ps1 -Scope Windows
+          .\Roleg.ps1 -Scope Edge
