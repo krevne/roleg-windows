@@ -17,7 +17,12 @@ if ($notes.Count -ne 1 -or $notes[0].Contains('sensitive text')) { throw 'Missin
 
 $folder = Join-Path $env:TEMP ("Roleg test " + [guid]::NewGuid())
 try {
-    $file = & "$repo\Analyse.ps1" -OutputDirectory $folder -Samples 2 -IntervalSeconds 1
+    $screen = Join-Path $env:TEMP ("Roleg-" + [guid]::NewGuid() + '.txt')
+    $file = & "$repo\Analyse.ps1" -OutputDirectory $folder -Samples 2 -IntervalSeconds 1 6> $screen
+    $summary = Get-Content -LiteralPath $screen -Raw
+    foreach ($label in 'CPU i snitt','Tilgjengeleg RAM','Prosess','Tal') {
+        if (-not $summary.Contains($label)) { throw "Missing summary field $label" }
+    }
     if ($file -isnot [string] -or -not (Test-Path -LiteralPath $file -PathType Leaf)) { throw 'Report missing' }
     $report = [IO.File]::ReadAllText($file)
     foreach ($phrase in 'Tilgjengeleg RAM','CPU_%','Prosess','Privat','av 20 registerverdiar','av 9 registerverdiar','Teneste','Installerte program','App-pakkar') {
@@ -43,5 +48,6 @@ try {
     }
     Write-Host 'PASS - analyse'
 } finally {
+    if (Test-Path -LiteralPath $screen) { Remove-Item -LiteralPath $screen -Force }
     if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
 }

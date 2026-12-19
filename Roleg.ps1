@@ -32,6 +32,11 @@ try {
     if (-not $held) { throw 'Eit anna oppsett køyrer. Prøv seinare.' }
     if ($Mode -eq 'Menu') {
         Invoke-RolegPlan -Root $root -Scope $Scope -Mode Preview
+        if ($Scope -eq 'Edge' -and -not $admin) {
+            Write-Host 'Berre førehandsvising. Ingen endringar er gjorde.' -ForegroundColor Yellow
+            Write-Host 'Høgreklikk på 2-Edge.cmd og vel «Kjør som administrator» for å endre eller angre.'
+            return
+        }
         Write-Host 'Lista viser det skriptet vil slå av. missing betyr at verdien ikkje finst.'
         $choice = Read-Host 'Skriv JA for å bruke oppsettet, ANGRE for å hente tilbake kopien, eller trykk Enter for å avslutte'
         if ($choice -eq 'JA') { $Mode = 'Apply' }

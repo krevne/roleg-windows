@@ -5,7 +5,29 @@ For private Windows 11-maskiner med 64-bits Windows PowerShell 5.1 eller PowerSh
 
 **[Last ned ZIP](https://github.com/krevne/roleg-windows/archive/refs/heads/main.zip)** · [Sjå alle innstillingane](Innstillingar.ps1) · [Testresultat](https://github.com/krevne/roleg-windows/actions/workflows/windows.yml)
 
-## Slik brukar du oppsettet
+## Neste gong du er ved PC-en
+
+Har du alt køyrt Windows- og Edge-oppsettet, kan du gå rett til **3-Analyse.cmd**. Pakk ut den nye ZIP-fila først. Du treng ikkje køyre dei to første skripta på nytt.
+
+| Startfil | Rettar | Kva skjer |
+| --- | --- | --- |
+| **1-Windows.cmd** | Vanleg brukarkonto | Viser forslag til endringar i Windows for denne brukaren. Vel sjølv om du vil gjennomføre eller angre. |
+| **2-Edge.cmd** | Administrator for endringar | Viser og kan endre lokale Edge-reglar for heile PC-en. |
+| **3-Analyse.cmd** | Vanleg brukarkonto | Måler ressursbruk og skriv ein rapport. Endrar ingen innstillingar. |
+
+### Samanlikn tomgang med vanleg bruk
+
+1. Etter innlogging, vent om lag fem minutt til oppstarten har roa seg. Lukk programma du sjølv har opna. Dobbeltklikk på **3-Analyse.cmd** og la maskina stå i ro under målinga.
+2. Rapporten opnar seg i Notisblokk. Bak denne ligg eit kort samandrag med CPU, tilgjengeleg RAM og dei åtte største prosessgruppene. Lukk Notisblokk og det første terminalvindauget. Opne dei nettsidene og dokumenta du vanlegvis brukar. Køyr **3-Analyse.cmd** ein gong til når dei er ferdig lasta.
+3. Begge filene ligg i `%LOCALAPPDATA%\RolegWindows\Rapportar`. Lim inn stien i adressefeltet i Filutforskar. Kvar rapport har eige tidspunkt og filnamn.
+
+Sjå først på tilgjengeleg RAM, CPU og kva prosessar som bruker mest privat fysisk minne. Sjå tala i samanheng med om maskina faktisk blir treg. Korte toppar i «Sider/s» kan òg kome av at program blir lasta inn. Ikkje summer tenestene som køyrer i same prosess. Eit program som berre står under installerte appar seier lite om ressursbruken.
+
+Rapporten tek fem målingar med tre sekund mellom kvar, og les prosessane éin gong mot slutten. Han viser dessutan kva registerverdiar som samsvarer med oppsettet. Ein beskjed om at noko ikkje kunne lesast betyr at rapporten er ufullstendig. App-listene kan mangle til dømes portable program og program installerte berre for andre brukarar.
+
+Rapporten blir berre lagra lokalt. Han kan innehalde namn på program, pakkar og tenester. Les gjennom før deling. Del gjerne berre dei to første delane ved feilsøking. Hald rapportane utanfor offentlege GitHub-saker.
+
+## Første gongs oppsett
 
 1. Last ned ZIP-fila. Kontroller at ho kjem frå dette repoet. Sjå gjennom koden før du køyrer han som administrator. Dersom Windows merker nedlastinga som blokkert, kan du høgreklikke på den kontrollerte ZIP-fila, velje **Egenskaper** og krysse av for **Fjern blokkering** før du pakkar ut.
 2. Vel **Pakk ut alle**. Hald filene samla i ei lokal mappe du stolar på. Ikkje køyr frå ZIP-visinga.
@@ -54,6 +76,12 @@ Gjenteken bruk bevarer første kopi for kvar verdi. Ved andre skrivefeil prøver
 
 ## PowerShell
 
+Køyr analysen utan å opne Notisblokk. Kommandoen returnerer filstien.
+
+```powershell
+.\Analyse.ps1 -Samples 5 -IntervalSeconds 3
+```
+
 Køyr frå den utpakka mappa. Standard er førehandsvising. Byt ut `Preview` med `Apply` eller `Undo` for å gjennomføre endringar direkte utan meny. Bruk administrator for skriving under Edge.
 
 ```powershell
@@ -70,6 +98,12 @@ Køyr den lokale testen frå rotmappa på Windows. Han bruker ein unik mellombel
 
 ```powershell
 .\tests\Test.ps1
+```
+
+Analysetesten bruker ei mellombels mappe. Han sjekkar gruppering av prosessar, lesing av ressursbruk, tenester, nye rapportfiler og handtering av manglande måledata. Han publiserer ingen rapport.
+
+```powershell
+.\tests\Test-Analyse.ps1
 ```
 
 - [Microsoft om kampanjar for Bing og Edge](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/defaultbrowsersettingscampaignenabled)

@@ -144,5 +144,20 @@ try {
     finally { $writer.Dispose() }
 } finally { $stream.Dispose() }
 Write-Host "Rapport lagra i $filePath"
+Write-Host ''
+Write-Host 'Samandrag av målinga'
+if ($readings.Count) {
+    Write-Host ('Tilgjengeleg RAM, min / snitt / maks = {0} / {1:N0} / {2} MiB' -f $range.Minimum,$range.Average,$range.Maximum)
+    $withCpu = @($readings | Where-Object { $null -ne $_.'CPU_%' })
+    if ($withCpu.Count) {
+        $meanCpu = ($withCpu | Measure-Object -Property 'CPU_%' -Average).Average
+        Write-Host ('CPU i snitt = {0:N0} %' -f $meanCpu)
+    }
+}
+if ($groups.Count) {
+    Write-Host 'Størst privat fysisk minne (MiB), inkludert analyseprogrammet'
+    Write-Host ($groups | Select-Object -First 8 -Property Prosess,Tal,RAM | Format-Table -AutoSize | Out-String)
+}
+if ($notes.Count) { Write-Host 'Nokre data manglar. Sjå slutten av rapporten.' }
 if ($OpenReport) { Start-Process -FilePath "$env:SystemRoot\System32\notepad.exe" -ArgumentList ('"{0}"' -f $filePath) }
 $filePath
