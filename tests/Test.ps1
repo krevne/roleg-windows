@@ -81,7 +81,41 @@ try {
         Assert-True ((Read-RolegValue $testKey $items[2]) -eq 'missing') 'Failed to undo a new value'
         Assert-True ((Read-RolegValue $testKey $items[3]) -eq 'missing') 'Failed to roll back the failing write'
         Assert-True ((Read-RolegBackup $testKey $backupPath $items).Count -gt 0) 'No recovery copy after failure'
+        # Retry with a backup from the failed run. Open a real read-only handle
+        # for just one value, exercising PowerShell's wrapped SetValue exception.
+        function Invoke-WithBlockedValue($modeToTest) {
+            $writer = (Get-Command Write-RolegValue -CommandType Function).ScriptBlock
+            $blockedName = $items[3].Name
+            function Write-RolegValue($Root, $Item, [string]$Value) {
+                if ($Item.Name -ne $blockedName) {
+                    & $writer $Root $Item $Value
+                    return
+                }
+                $handle = $Root.OpenSubKey($Item.Path, $false)
+                try {
+                    if ($Value -eq 'missing') { $handle.DeleteValue($Item.Name) }
+                    else { $handle.SetValue($Item.Name, 0, [Microsoft.Win32.RegistryValueKind]::DWord) }
+                } finally { $handle.Dispose() }
+            }
+            Invoke-RolegPlan $testKey $area $modeToTest
+        }
+        $messages = (Invoke-WithBlockedValue Apply 3>&1 6>&1 | Out-String -Width 500)
+        Assert-True ($messages.Contains('Tilgang nekta') -and $messages.Contains($items[3].Name)) 'Missing denial diagnostic'
+        Assert-True ($messages.Contains("fullført $($items.Count - 2), hoppa over 1")) 'Incorrect result counts'
+        Assert-True ((Read-RolegValue $testKey $items[0]) -eq '0') 'Earlier write rolled back on denial'
+        Assert-True ((Read-RolegValue $testKey $items[3]) -eq 'missing') 'Blocked value changed'
+        Assert-True ((Read-RolegValue $testKey $items[4]) -eq '0') 'Did not continue after denial'
+        Assert-True ((Read-RolegBackup $testKey $backupPath $items).ContainsKey($items[3].Name)) 'Existing recovery copy lost'
         Invoke-RolegPlan $testKey $area Undo
+        # Fresh install, partial apply, retry and partial undo.
+        Invoke-WithBlockedValue Apply
+        Assert-True (-not (Read-RolegBackup $testKey $backupPath $items).ContainsKey($items[3].Name)) 'Backed up an unwritten value'
+        Invoke-RolegPlan $testKey $area Apply
+        Assert-Throws { Invoke-WithBlockedValue Undo } 'Delvis'
+        Assert-True ((Read-RolegBackup $testKey $backupPath $items).Count -eq 1) 'Undo lost pending recovery'
+        Assert-True ((Read-RolegValue $testKey $items[0]) -eq '1') 'Undo failed for unrelated value'
+        Invoke-RolegPlan $testKey $area Undo
+        Assert-True ((Read-RolegValue $testKey $items[3]) -eq 'missing') 'Retry of undo failed'
 
         $bad = $testKey.CreateSubKey($items[-1].Path)
         try { $bad.SetValue($items[-1].Name, 'unexpected string') } finally { $bad.Dispose() }

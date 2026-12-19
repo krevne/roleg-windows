@@ -35,6 +35,12 @@ Skripta lastar ikkje ned kode, sender ingen data og legg ikkje att ein bakgrunns
 
 **Avgrensingar.** Førehandsvisinga samanliknar registerverdiar. Ho kan ikkje stadfeste kva Edge og Windows faktisk viser. Støtta varierer med Windows-versjon, Edge-versjon og profil. Enkelte reglar kan stå som ignorerte. Etter større oppdateringar kan du sjå over lista og eventuelt køyre oppsettet på nytt.
 
+## Dersom Windows nektar tilgang
+
+Fekk du `UnauthorizedAccessException` i den første utgåva? Pakk ut den oppdaterte ZIP-fila i ei ny mappe. Køyr **1-Windows.cmd** på nytt på same konto med vanlege rettar. Kopien frå førre køyring ligg i registeret og blir lesen automatisk.
+
+Ved nekta skrivetilgang les skriptet verdien ein gong til. Er han uendra, får du ei gul åtvaring med namn og registersti. Skriptet held fram og viser talet på fullførte og hoppa over til slutt. Kontroller åtvaringa dersom talet er større enn null. Ikkje ta eigarskap over registernøklar eller endre tilgangane. Viss det gjeld `TaskbarDa`, kan du høgreklikke på oppgåvelinja, opne **Innstillinger for oppgavelinjen** og slå av **Widgeter** der om valet finst.
+
 ## Angre
 
 Opne same startfil med same tilgang, skriv **ANGRE** og trykk Enter. For Windows må du vere på same brukarkonto. For Edge må du igjen bruke administrator. Logg ut og inn att etterpå.
@@ -44,7 +50,7 @@ Før første endring tek skriptet ein lokal kopi av dei DWORD-verdiane som skal 
 - `HKCU\Software\Krevne\RolegWindows\v1\Windows`
 - `HKLM\Software\Krevne\RolegWindows\v1\Edge`
 
-Gjenteken bruk bevarer første kopi for kvar verdi. Ved skrivefeil prøver skriptet å rulle tilbake denne køyringa og beheld kopien. Angring hoppar over verdiar som har fått ein annan verdi enn både originalen og null. Kopien for slike konfliktar blir verande. Ved fullført angring blir kopien tømd. Dette er ein avgrensa kopi av innstillingane, ikkje ei full sikkerheitskopiering av PC-en.
+Gjenteken bruk bevarer første kopi for kvar verdi. Ved andre skrivefeil prøver skriptet å rulle tilbake denne køyringa og beheld kopien. Angring hoppar over verdiar som har fått ein annan verdi enn både originalen og null. Kopien for slike konfliktar blir verande. Ved fullført angring blir kopien tømd. Dette er ein avgrensa kopi av innstillingane, ikkje ei full sikkerheitskopiering av PC-en.
 
 ## PowerShell
 

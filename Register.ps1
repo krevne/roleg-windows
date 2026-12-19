@@ -60,6 +60,17 @@ function Save-RolegBackup($Root, $Path, $Saved) {
     } finally { $key.Dispose() }
 }
 
+function Test-RolegAccessDenied([Exception]$Exception) {
+    # PowerShell wraps RegistryKey exceptions in MethodInvocationException.
+    # Check types rather than the localised exception message.
+    while ($null -ne $Exception) {
+        if ($Exception -is [System.UnauthorizedAccessException] -or
+            $Exception -is [System.Security.SecurityException]) { return $true }
+        $Exception = $Exception.InnerException
+    }
+    return $false
+}
+
 function Invoke-RolegPlan {
     [CmdletBinding()]
     param(
@@ -72,6 +83,7 @@ function Invoke-RolegPlan {
     $path = "Software\Krevne\RolegWindows\v1\$Scope"
     $saved = Read-RolegBackup $Root $path $plan
     $oldCount = $saved.Count
+    $originalNames = @($saved.Keys)
     $changes = @()
     $skipped = @()
 
@@ -100,16 +112,31 @@ function Invoke-RolegPlan {
         Save-RolegBackup $Root $path $saved
     }
     $attempted = @()
+    $denied = @()
     try {
         foreach ($change in $changes) {
             if ((Read-RolegValue $Root $change.Item) -ne $change.Before) {
                 throw "Verdien vart endra under køyring. $($change.Item.Name)"
             }
             $attempted += $change
-            Write-RolegValue $Root $change.Item $change.After
+            try {
+                Write-RolegValue $Root $change.Item $change.After
+            } catch {
+                if (-not (Test-RolegAccessDenied $_.Exception)) { throw }
+                # Only skip a rejected write if the original value is still intact.
+                if ((Read-RolegValue $Root $change.Item) -ne $change.Before) { throw }
+                $blocked = $change.Item
+                $denied += $blocked.Name
+                $skipped += $blocked.Name
+                Write-Warning "Tilgang nekta. Hoppar over $($blocked.Label) [$($blocked.Path)\$($blocked.Name)]."
+                if ($blocked.Name -eq 'TaskbarDa') {
+                    Write-Host 'Du kan slå av Widgetar under Innstillingar > Personalisering > Oppgåvelinje.'
+                }
+            }
         }
     } catch {
         $failure = $_
+        Write-Warning "Feil ved $($change.Item.Label) [$($change.Item.Path)\$($change.Item.Name)]. Prøver å rulle tilbake."
         [array]::Reverse($attempted)
         foreach ($change in $attempted) {
             try {
@@ -120,6 +147,14 @@ function Invoke-RolegPlan {
         }
         throw $failure
     }
+    if ($Mode -eq 'Apply' -and $denied.Count -gt 0) {
+        # Never discard a recovery copy from a previous run.
+        foreach ($name in $denied) {
+            if ($name -notin $originalNames) { $saved.Remove($name) }
+        }
+        Save-RolegBackup $Root $path $saved
+    }
+    Write-Host ("{0} / {1} - fullført {2}, hoppa over {3}." -f $Scope,$Mode,($changes.Count - $denied.Count),$skipped.Count)
     if ($Mode -eq 'Undo' -and $oldCount -gt 0) {
         foreach ($name in @($saved.Keys)) {
             if ($name -notin $skipped) { $saved.Remove($name) }
