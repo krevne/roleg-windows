@@ -67,6 +67,22 @@ try {
         foreach ($it in $items[2..($items.Count - 1)]) {
             Assert-True ((Read-RolegValue $testKey $it) -eq 'missing') 'New value not removed'
         }
+        # Shadow only the writer in a child scope and fail after a successful write.
+        & {
+            $writer = (Get-Command Write-RolegValue -CommandType Function).ScriptBlock
+            $failAt = $items[3].Name
+            function Write-RolegValue($Root, $Item, [string]$Value) {
+                & $writer $Root $Item $Value
+                if ($Item.Name -eq $failAt -and $Value -eq '0') { throw 'Injected write failure' }
+            }
+            Assert-Throws { Invoke-RolegPlan $testKey $area Apply } 'Injected write failure'
+        }
+        Assert-True ((Read-RolegValue $testKey $items[0]) -eq '1') 'Failed to roll back the initial write'
+        Assert-True ((Read-RolegValue $testKey $items[2]) -eq 'missing') 'Failed to undo a new value'
+        Assert-True ((Read-RolegValue $testKey $items[3]) -eq 'missing') 'Failed to roll back the failing write'
+        Assert-True ((Read-RolegBackup $testKey $backupPath $items).Count -gt 0) 'No recovery copy after failure'
+        Invoke-RolegPlan $testKey $area Undo
+
         $bad = $testKey.CreateSubKey($items[-1].Path)
         try { $bad.SetValue($items[-1].Name, 'unexpected string') } finally { $bad.Dispose() }
         Assert-Throws { Invoke-RolegPlan $testKey $area Apply } 'Uventa registertype'
